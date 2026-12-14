@@ -116,7 +116,24 @@ flowchart LR
 - 片上 Buffer 采用容量和访问时序抽象，不是完整 SRAM 电路或 bank-level 实现。
 - workload 当前以 GEMM 为主，尚不等同于完整 Transformer/NPU 指令级执行模型。
 
-### 5.2 指标口径
+### 5.2 PE Array 逐周期验证
+
+仓库提供一套独立的 **2×2 Weight-Stationary PE Array** 参考实现，用于练习从 Verilog RTL 建立 SystemC 周期精确模型。它由 [`rtl/pe_array/`](rtl/pe_array/)、[`PeArrayCA`](include/pe_array_ca.h) 和 [`tests/rtl/`](tests/rtl/) 组成。`npu_sim` 的系统级 GEMM 路径继续使用现有的近似时序模型。
+
+- 权重以 2×2 矩阵装入，固定在四个 PE。两行输入组成一个 2×2 tile，输入和权重均为有符号 INT8，输出每项为有符号 17 位。
+- 测试在每次上升沿前采样。输入在第 `n` 拍握手且无背压时，输出在第 `n+3` 拍握手。流水线填满后每拍可处理一行。
+- 输出背压会冻结阵列流水线，并保持 `out_valid` 和结果。权重更新请求会阻止新的输入行，等旧权重相关的结果全部交付后接受新权重。
+- 对拍比较每一拍的权重就绪、输入就绪、输出有效和两列结果。独立参考计算同时校验输出时刻和点积值。用例覆盖单 tile、连续 tile、背压、重装权重和流水线中途复位。
+
+安装 Python 3 和 Icarus Verilog（`iverilog`、`vvp`），按快速开始步骤配置并构建后运行：
+
+```bash
+ctest --test-dir build -R '^pe_array_rtl_ca$' --output-on-failure
+```
+
+缺少上述工具时，CMake 会提示跳过这项测试。测试失败时会报告首个差异的用例、周期和信号。
+
+### 5.3 指标口径
 
 模型输出的性能指标用于比较**同一模型假设下**不同 workload 和配置的相对变化。阅读结果时应区分：
 
@@ -128,7 +145,7 @@ flowchart LR
 
 实验报告采用 **1 MAC = 2 OP** 的计数约定。历史 CSV 字段可能沿用 FLOP 等旧标签，进行跨文件比较时应优先使用 JSON 与实验报告中明确说明的 OP 口径，避免将 MAC、OP 和 FLOP 混为一谈。
 
-### 5.3 当前局限
+### 5.4 当前局限
 
 当前模型**尚未经过真实 NPU 硬件校准**，不能将输出直接视为真实芯片性能承诺。以下因素仍未完整建模：
 
@@ -206,8 +223,8 @@ Roofline 图用于将 workload 的运算强度与性能放在硬件计算/访存
 git clone https://github.com/xiangguangxin/npu-perf-model.git
 cd npu-perf-model
 
-# 首次构建：下载并编译 SystemC 到 third_party/systemc
-scripts/setup_systemc.sh
+# 首次构建：将仓库附带的 SystemC 源码编译安装到 third_party/systemc
+bash scripts/setup_systemc.sh
 
 # 配置、编译
 cmake -S . -B build
@@ -220,7 +237,7 @@ ctest --test-dir build --output-on-failure
 如需强制重新构建 SystemC：
 
 ```bash
-scripts/setup_systemc.sh --force
+bash scripts/setup_systemc.sh --force
 ```
 
 也可以通过 CMake 的 `SYSTEMC_HOME` 指定已有 SystemC 安装路径。
