@@ -39,6 +39,7 @@ add_library(npu_core STATIC
     src/onchip_buffer.cpp
     src/pe_array.cpp
     src/pe_array_ca.cpp
+    src/rr_arbiter_ca.cpp
     src/perf_monitor.cpp
     src/workload_driver.cpp)
 target_include_directories(npu_core PUBLIC "${CMAKE_SOURCE_DIR}/include")
@@ -71,6 +72,12 @@ if(Python3_Interpreter_FOUND AND IVERILOG_EXECUTABLE AND VVP_EXECUTABLE)
     add_test(NAME pe_array_rtl_ca
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/rtl/compare_pe_array.py
                 ${IVERILOG_EXECUTABLE} ${VVP_EXECUTABLE} $<TARGET_FILE:pe_array_ca_trace>)
+
+    add_executable(rr_arbiter_ca_trace tests/rtl/rr_arbiter_ca_trace.cpp)
+    target_link_libraries(rr_arbiter_ca_trace PRIVATE npu_core)
+    add_test(NAME rr_arbiter_rtl_ca
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/rtl/compare_rr_arbiter.py
+                ${IVERILOG_EXECUTABLE} ${VVP_EXECUTABLE} $<TARGET_FILE:rr_arbiter_ca_trace>)
 else()
-    message(STATUS "Skipping PE Array RTL/CA test (requires Python 3, iverilog, and vvp)")
+    message(STATUS "Skipping RTL/CA tests (requires Python 3, iverilog, and vvp)")
 endif()

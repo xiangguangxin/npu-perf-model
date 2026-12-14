@@ -116,7 +116,7 @@ flowchart LR
 - 片上 Buffer 采用容量和访问时序抽象，不是完整 SRAM 电路或 bank-level 实现。
 - workload 当前以 GEMM 为主，尚不等同于完整 Transformer/NPU 指令级执行模型。
 
-### 5.2 PE Array 逐周期验证
+### 5.2 参考 RTL 逐周期验证
 
 仓库提供一套独立的 **2×2 Weight-Stationary PE Array** 参考实现，用于练习从 Verilog RTL 建立 SystemC 周期精确模型。它由 [`rtl/pe_array/`](rtl/pe_array/)、[`PeArrayCA`](include/pe_array_ca.h) 和 [`tests/rtl/`](tests/rtl/) 组成。`npu_sim` 的系统级 GEMM 路径继续使用现有的近似时序模型。
 
@@ -125,13 +125,15 @@ flowchart LR
 - 输出背压会冻结阵列流水线，并保持 `out_valid` 和结果。权重更新请求会阻止新的输入行，等旧权重相关的结果全部交付后接受新权重。
 - 对拍比较每一拍的权重就绪、输入就绪、输出有效和两列结果。独立参考计算同时校验输出时刻和点积值。用例覆盖单 tile、连续 tile、背压、重装权重和流水线中途复位。
 
+仓库还提供[两路 Round-Robin 仲裁器](rtl/interconnect/README.md)的参考 RTL 和 SystemC CA 模型。它用共享请求队列验证多源争用、输出背压及同拍出入队。系统级仿真使用现有的 TLM Interconnect。
+
 安装 Python 3 和 Icarus Verilog（`iverilog`、`vvp`），按快速开始步骤配置并构建后运行：
 
 ```bash
-ctest --test-dir build -R '^pe_array_rtl_ca$' --output-on-failure
+ctest --test-dir build -R '^(pe_array|rr_arbiter)_rtl_ca$' --output-on-failure
 ```
 
-缺少上述工具时，CMake 会提示跳过这项测试。测试失败时会报告首个差异的用例、周期和信号。
+缺少上述工具时，CMake 会提示跳过对拍测试。测试失败时会报告首个差异的用例、周期和信号。
 
 ### 5.3 指标口径
 
