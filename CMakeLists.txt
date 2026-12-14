@@ -38,6 +38,8 @@ add_library(npu_core STATIC
     src/npu_system.cpp
     src/onchip_buffer.cpp
     src/pe_array.cpp
+    src/pe_array_ca.cpp
+    src/rr_arbiter_ca.cpp
     src/perf_monitor.cpp
     src/workload_driver.cpp)
 target_include_directories(npu_core PUBLIC "${CMAKE_SOURCE_DIR}/include")
@@ -59,4 +61,23 @@ find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
     add_test(NAME mvp5_validation
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/mvp5/test_validation.py $<TARGET_FILE:npu_sim>)
+endif()
+
+# The reference RTL and SystemC model share the same stimulus and sampling edge.
+find_program(IVERILOG_EXECUTABLE NAMES iverilog)
+find_program(VVP_EXECUTABLE NAMES vvp)
+if(Python3_Interpreter_FOUND AND IVERILOG_EXECUTABLE AND VVP_EXECUTABLE)
+    add_executable(pe_array_ca_trace tests/rtl/pe_array_ca_trace.cpp)
+    target_link_libraries(pe_array_ca_trace PRIVATE npu_core)
+    add_test(NAME pe_array_rtl_ca
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/rtl/compare_pe_array.py
+                ${IVERILOG_EXECUTABLE} ${VVP_EXECUTABLE} $<TARGET_FILE:pe_array_ca_trace>)
+
+    add_executable(rr_arbiter_ca_trace tests/rtl/rr_arbiter_ca_trace.cpp)
+    target_link_libraries(rr_arbiter_ca_trace PRIVATE npu_core)
+    add_test(NAME rr_arbiter_rtl_ca
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/rtl/compare_rr_arbiter.py
+                ${IVERILOG_EXECUTABLE} ${VVP_EXECUTABLE} $<TARGET_FILE:rr_arbiter_ca_trace>)
+else()
+    message(STATUS "Skipping RTL/CA tests (requires Python 3, iverilog, and vvp)")
 endif()
