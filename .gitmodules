@@ -1,0 +1,3 @@
+[submodule "third_party/opennpu"]
+	path = third_party/opennpu
+	url = https://github.com/openasic-org/OpenNPU.git

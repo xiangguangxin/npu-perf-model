@@ -331,8 +331,17 @@ npu-perf-model/
 | [MVP-5 Results](docs/experiments/MVP5_Results.md) | 实验结果、解释与局限 |
 | [Roofline Notes](docs/notes/Roofline_Model_Core_Notes.md) | Roofline 模型、瓶颈分析与优化概念 |
 | [SystemC Notes](sc_notes/) | SystemC 进程、端口、Socket、Payload 与调度笔记 |
+| [OpenNPU](docs/references/OpenNPU.md) | 上游 RTL 基线、源码获取方式及后续 ESL 建模计划 |
 
 ## 11. Roadmap
+
+### OpenNPU 参考架构（新增研究方向）
+
+引入 [OpenNPU v1.1.0](https://github.com/openasic-org/OpenNPU) 作为独立 RTL 参考，固定在 `third_party/opennpu/` Git 子模块。计划逐步开展 SystemC CA 建模、RTL 对拍、性能校准及 gem5 联合仿真，暂未实现，不影响现有 GEMM/TLM 模型构建。
+
+参见 [OpenNPU 参考架构与开发计划](docs/references/OpenNPU.md)。已有仓库可通过 `git submodule update --init --recursive third_party/opennpu` 获取参考源码。
+
+### 通用性能建模方向
 
 后续方向按研究价值和模型基础逐步推进，尚未实现的能力不会被描述为当前功能：
 
